@@ -191,8 +191,6 @@ void PoleFirmwareBase::sense_loop() {
 
   // Update dashboard cards
   if (currentMillis - dashMillis >= dashPeriod) {
-    temperature.setValue((int)random(0, 50));
-    humidity.setValue((int)random(0, 100));
     redButtonCard.setValue(hitState);
     pirFrontCard.setValue(digitalRead(frontPIR));
     pirBackCard.setValue(digitalRead(backPIR));

@@ -26,9 +26,6 @@ class PoleFirmwareBase {
         AsyncWebSerial webSerial;
         ESPDash dashboard = ESPDash(*server, dashURI, true);
         // Default dashboard Cards
-        // ToDo: replace fake temp/humidity with red button toggle states and PIR readouts
-        TemperatureCard<float> temperature = TemperatureCard(dashboard, "Temperature");
-        HumidityCard<float> humidity = HumidityCard(dashboard, "humidity");
         GenericCard<int> redButtonCard = GenericCard<int>(dashboard, "Red Button");
         GenericCard<bool> pirFrontCard = GenericCard<bool>(dashboard, "PIR front");
         GenericCard<bool> pirBackCard = GenericCard<bool>(dashboard, "PIR back");
