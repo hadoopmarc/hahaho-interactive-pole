@@ -17431,7 +17431,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Capacitor_THT:C_Rect_L16.5mm_W11.2mm_P15.00mm_MKT"
 			(at 190.5 152.4 0)
 			(hide yes)
 			(show_name no)

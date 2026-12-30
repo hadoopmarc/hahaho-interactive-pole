@@ -6,10 +6,8 @@ for that:
 1. Build Filesystem Image
 2. Upload Filesystem Image
 
-Arduino IDE 2.x does not support SPIFFS, only LittleFS, see:
-      https://randomnerdtutorials.com/arduino-ide-2-install-esp32-littlefs/
-ToDo: migrate to LittleFS so that it works with both IDE's, see:
-      https://randomnerdtutorials.com/esp32-vs-code-platformio-littlefs/
+For Arduino IDE 2.2.1+ a vsix-plugin is required to allow for uploading data files to the ESP32,
+see:  https://github.com/espx-cz/arduino-spiffs-upload
 */
 #include <string.h>
 #include <SPIFFS.h>

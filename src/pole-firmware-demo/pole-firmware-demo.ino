@@ -5,7 +5,7 @@ all available functionalities. These functionalities are:
  - a web page for OTA firmware updates
  - a web dashboard with sensor measurements and states
  - a web page with a serial monitor
- - a red button used to toggle states for one separate push, two successive pushes and three successive pushes
+ - a red button used to toggle states for a single push, two successive pushes and three successive pushes
  - a front and a back PIR sensor
  - a buzzer
  - playing small mp3 files with the esp32
@@ -20,19 +20,18 @@ After powering on the HaHaHo Interactive Pole and the RPi access point for the p
  - push the button once, hear the buzzer inside the pole (very softly) and see the display "once:on twice:off thrice:off"
  - push the button once again and the buzzer stops
  - push the button twice in succession, hear a short mp3 file playing and see the display "once:off twice:on thrice:off"
- - push the button thrice in succession and hear a long mp3 file playin and see the display "once:off twice:on thrice:on"
+ - push the button thrice in succession and hear a long mp3 file playing and see the display "once:off twice:on thrice:on"
  - try and see how many sounds you can get playing in parallel...
  
 See src/libraries/README.md for building this sketch in the Arduinio IDE instead of in PlatformIO
 */
-
-#include <arduino.h>                       // Only relevant for VSCode/PlatformIO Intellisense
+#include <arduino.h>                       // Only relevant for VSCode/pioarduino Intellisense
 #include <PoleFirmwareBase.h>
 
 PoleFirmwareBase pf;
 
 void setup() {
-  Serial.begin(115200);                    // For use by both the script and the libraries
+  Serial.begin(115200);                    // For debugging of both the script and libraries
   pf.setup();
 }
 
@@ -48,9 +47,11 @@ void loop() {
   } else if (pf.getHitTwice()) {
     pf.setDisplayText("HIT TWICE!");
     pf.resetHitTwice();
+    pf.playFsMp3("audio/spring.mp3");
   } else if (pf.getHitThrice()) {
     pf.setDisplayText("HIT THRICE!");
     pf.resetHitThrice();
+    pf.playSdMp3(0);
   }
 
   // Run actuators on new demonstrator state

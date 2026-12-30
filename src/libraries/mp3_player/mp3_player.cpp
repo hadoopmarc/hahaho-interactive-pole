@@ -91,7 +91,6 @@ void playBuff(i2s_port_t i2s_num, size_t len)
   int      s;                                    // Position of syncword
   bool     once;                                 // To execute part of code once
   int      n;                                    // Number of samples decoded
-  size_t   bw;                                   // I2S bytes written
   int      ops = 0;                              // Number of output samples
   char buffer[100];                              // Used for formatted print
 
@@ -122,7 +121,7 @@ void playBuff(i2s_port_t i2s_num, size_t len)
       int br = MP3GetBitrate();                  // Get bit rate
       int bps = MP3GetBitsPerSample();           // Get bits per sample
       snprintf(buffer, sizeof(buffer),
-          "Sample rate: %d, channels: %d, bitrate: %d, bits per sample: %d",
+          "Sample rate: %ld, channels: %d, bitrate: %d, bits per sample: %d",
           samprate, channels, br, bps);
       Serial.println(buffer);
       if(channels == 1) {                        // For mono, half sample rate

@@ -30,11 +30,14 @@ PAUSE: the interaction is finished. If hitDelayAfter has passed, the state
 #include <AsyncWebSerial.h>                // Install "AsyncWebSerial" by Sessa
 #include <ESPAsyncWebServer.h>             // Install "ESP Aync WebServer" and "Async TCP" by ESP32Async
 #include <ESPDash.h>
+#include <SPIFFS.h>
+
 // See src/libraries/README.md for use in Arduino IDE
-#include <esp32_wiring.h>
-#include <secrets.h>
-#include <pole_wifi.h>
-#include <web_ota.h>
+#include "esp32_wiring.h"
+#include "mp3_player.h"
+#include "secrets.h"
+#include "pole_wifi.h"
+#include "web_ota.h"
 #include "neopixel_vertical.h"
 #include "PoleFirmwareBase.h"
 
@@ -70,6 +73,9 @@ unsigned long int hitDelayAfter = 1500000;  // Delay in micross before accepting
 volatile bool hitButton = false;            // Flag to be set by the interrupt and cleared in loop()
 volatile unsigned long hitMicros;           // Set by the interrupt only
 
+char buffer[100];                           // Used for formatted print
+char sdMp3No[11];                           // Stringified output of dfPlayer.readCurrentFileNumber()
+
 
 PoleFirmwareBase::PoleFirmwareBase()
 {
@@ -87,12 +93,29 @@ void PoleFirmwareBase::setup()
     web_ota_setup(*server, &otaCredentials);
     webSerial.begin(server);
 
+    // DFPlayer Mini Mp3 setup
+    Serial2.begin(9600, SERIAL_8N1, serial2RX, serial2TX);
+    if (!dfPlayer.begin(Serial2, /*isACK = */true, /*doReset = */true)) {
+      Serial.println(F("Unable to begin:"));
+      Serial.println(F("1.Please recheck the connection!"));
+      Serial.println(F("2.Please insert the SD card!"));
+      while(true);
+    }
+    dfPlayer.outputDevice(DFPLAYER_DEVICE_SD);  // SD card based mp3 player
+    dfPlayer.volume(20);                        // Set volume value (0~30)
+    setup_mp3();                                // FS based mp3 player
+
     // FastLED setup
     setupNeoPixel();
     setNeoPixelText(displayText);
 
+    // Dashboard initialization
+    updateDashboard();
+
     // Start de webserver
     (*server).begin();
+
+    delay(5000);
 }
 
 bool PoleFirmwareBase::getHitOnce() {
@@ -121,6 +144,41 @@ void PoleFirmwareBase::resetHitThrice() {
 
 void PoleFirmwareBase::setDisplayText(const char *newText) {
   displayText = newText;
+}
+
+void PoleFirmwareBase::listFsFiles() {
+  File root = SPIFFS.open("/");                       // Open root directory
+  File file;                                          // File in directory
+  int n = 0;
+
+  Serial.println("SPIFFS contents:");
+  while((file = root.openNextFile()))                 // Iterate through files
+  {
+    snprintf(buffer, sizeof(buffer), "%5d %s", file.size(), file.path());
+    Serial.println(buffer);
+    n++;
+  }
+  if (n == 0) {
+    Serial.println("No files found; be sure to also upload the filesystem image!");
+  }
+}
+
+void PoleFirmwareBase::listSdFiles() {
+  snprintf(
+    buffer, sizeof(buffer),
+    "DFPlayer total files: %d, folder 1: %d",
+    dfPlayer.readFileCounts(),
+    dfPlayer.readFileCountsInFolder(1)
+  );
+  Serial.println(buffer);
+}
+
+void PoleFirmwareBase::playFsMp3(const char *filename) {
+  play_mp3(filename);
+}
+
+void PoleFirmwareBase::playSdMp3(int mp3) {
+  dfPlayer.playFolder(1, mp3);  // Assume all files in /01 folder on SD-card
 }
 
 void PoleFirmwareBase::sense_loop() {
@@ -191,17 +249,19 @@ void PoleFirmwareBase::sense_loop() {
 
   // Update dashboard cards
   if (currentMillis - dashMillis >= dashPeriod) {
-    redButtonCard.setValue(hitState);
-    pirFrontCard.setValue(digitalRead(frontPIR));
-    pirBackCard.setValue(digitalRead(backPIR));
-    dashboard.sendUpdates();
+    updateDashboard();
     dashMillis = currentMillis;
   }
 }
 
 // All function calls should be non-blocking (do not use the delay() function)
 void PoleFirmwareBase::act_loop() {
-  drawScrollingText(); 
+  drawScrollingText();
+  if (buzzerState) {
+    tone(buzzer, 440);  // Send 440 Hz sound signal...
+  } else {
+    noTone(buzzer);     // Stop sound...
+  }
 }
 
 void PoleFirmwareBase::handlePush() {
@@ -226,4 +286,19 @@ void PoleFirmwareBase::printToggleSwitches() {
   webSerial.println((hitTwiceOn) ? "on" : "off");
   webSerial.print("hitThrice:  ");
   webSerial.println((hitThriceOn) ? "on" : "off");
+}
+
+void PoleFirmwareBase::updateDashboard() {
+  redButtonCard.setValue(hitState);
+  pirFrontCard.setValue(digitalRead(frontPIR));
+  pirBackCard.setValue(digitalRead(backPIR));
+  fsMp3Card.setValue("");
+  int mp3No = dfPlayer.readCurrentFileNumber();
+  if (mp3No >= 0) {
+    snprintf(sdMp3No, sizeof(sdMp3No), "%5d", mp3No);
+  } else {
+    sdMp3No[0] = 0;
+  }
+  sdMp3Card.setValue(sdMp3No);
+  dashboard.sendUpdates();
 }
